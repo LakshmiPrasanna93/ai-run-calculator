@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Run Calculator</title>
+<meta name="description" content="Estimate what an AI feature costs to run: API or self-hosted, 12 months, three scenarios.">
+<style>
+  :root{
+    --bg:#fbfaf7; --surface:#ffffff; --text:#1c1b19; --muted:#5e5a53; --line:#e6e2da;
+    --accent:#b4532a; --accent-soft:#f6e7df; --radius:14px; --max:960px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#141311; --surface:#1d1c19; --text:#f1eee8; --muted:#a9a399; --line:#2f2d29;
+           --accent:#e58a5f; --accent-soft:#3a2419; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent);text-underline-offset:3px}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  section{padding:56px 0}
+  .eyebrow{color:var(--accent);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px}
+  h2{font-size:28px;letter-spacing:-.015em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 32px;max-width:62ch}
+  .btns{display:flex;flex-wrap:wrap;gap:12px}
+  .btn{display:inline-block;padding:11px 18px;border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;border:1px solid var(--text);color:var(--text)}
+  .btn.primary{background:var(--text);color:var(--bg)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:48px}
+  .stat{border-top:2px solid var(--accent);padding-top:12px}
+  .stat b{display:block;font-size:26px;letter-spacing:-.02em}
+  .stat span{color:var(--muted);font-size:14px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;display:flex;flex-direction:column}
+  .fcols{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .fcols h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+  .fcols p,.fcols ul{margin:0}
+  .fcols ul{padding-left:18px}
+  /* AI Run Calculator prototype */
+  .arc-stats{margin-top:32px}
+  .arc{--arc-c:#00b894;--arc-n:#257de0;--arc-w:#f47230;margin-top:36px;padding:20px;gap:16px}
+  @media (prefers-color-scheme: dark){.arc{--arc-c:#00a888;--arc-n:#338ced;--arc-w:#e76624}}
+  .arc *{min-width:0}
+  .arc-top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+  .arc-tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .arc-tabs button,.arc-btn{font:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--line);
+       background:var(--bg);color:var(--muted);padding:8px 14px;border-radius:999px;min-height:36px}
+  .arc-tabs button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .arc-tabs button:hover,.arc-btn:hover{color:var(--text)}
+  .arc-tabs .arc-add{border-style:dashed}
+  .arc-link{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:none;border:0;padding:6px 2px;cursor:pointer;min-height:36px}
+  .arc-grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}
+  .arc-out{position:sticky;top:76px}
+  .arc details{border-top:1px solid var(--line);padding:10px 0 4px}
+  .arc summary{cursor:pointer;font-weight:600;font-size:15px;padding:4px 0 10px}
+  .arc-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+  .arc-wide{grid-column:1/-1}
+  .arc-fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+  .arc-fld small{display:block;font-size:12px;opacity:.85}
+  .arc-in{display:flex;align-items:center;border:1px solid var(--line);background:var(--bg);border-radius:8px}
+  .arc-in:focus-within{border-color:var(--accent)}
+  .arc-in em{font-style:normal;font-size:12px;color:var(--muted);padding:0 10px 0 2px;white-space:nowrap}
+  .arc input,.arc select{font:inherit;font-size:16px;color:var(--text);background:transparent;border:0;padding:8px 10px;width:100%;min-height:42px;border-radius:8px}
+  .arc input:focus{outline:none}
+  .arc select{background:var(--bg);border:1px solid var(--line)}
+  .arc select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .arc-sub{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 8px}
+  .arc-fx{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:6px;margin-bottom:6px;align-items:center}
+  .arc-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+  .arc-hint{margin:0 0 10px;color:var(--muted);font-size:14px}
+  .arc-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .arc-card{border-top:3px solid var(--c);padding-top:10px}
+  .arc-card span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .arc-card b{display:block;font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em;margin:2px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .arc-card small{display:block;font-size:12px;line-height:1.5;color:var(--muted)}
+  .arc-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:16px 0 4px}
+  .arc-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+  .arc-fig{position:relative;height:280px}
+  .arc-fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .arc-tip{position:absolute;top:8px;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;
+       padding:8px 10px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.12);white-space:nowrap;z-index:2}
+  .arc-tip small{color:var(--muted)}
+  .arc-scroll{overflow-x:auto}
+  .arc table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}
+  .arc th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+  .arc td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  .arc .arc-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .arc-cmp th:not(:first-child),.arc-mt th:not(:first-child){text-align:right}
+  .arc-cmp{min-width:640px}
+  .arc-meta{display:block;font-size:13px;color:var(--muted)}
+  .arc-tag{display:inline-block;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:999px;margin-left:8px;white-space:nowrap}
+  .arc-sc{min-width:420px}
+  .arc-sc td{padding:6px 4px}
+  .arc-sc input{text-align:right;padding:6px 4px}
+  .arc-cap{font-size:12px;color:var(--muted)}
+  .arc-tot td{font-weight:700}
+  .arc-foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted)}
+  @media (max-width:820px){.arc-grid{grid-template-columns:minmax(0,1fr)}.arc-out{position:static;order:-1}}
+  @media (max-width:560px){.arc{padding:16px}.arc-f{grid-template-columns:minmax(0,1fr)}.arc-cards{grid-template-columns:minmax(0,1fr)}
+       .arc-fx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.arc-fx .arc-link{grid-column:1/-1;justify-self:start}}
+</style>
+</head>
+<body>
+<main>
+  <section id="ai-run-calculator" aria-labelledby="arc-h">
+    <div class="wrap">
+      <p class="eyebrow">Prototype · AI unit economics</p>
+      <h2 id="arc-h">AI Run Calculator: what an AI feature will cost to run</h2>
+      <p class="sub">Before an AI feature ships, someone has to answer "what will this cost us to run?" The answer is usually a one-off spreadsheet built around one model and one guess at usage, and it has to be rebuilt whenever the model, the hosting or the usage changes. AI Run Calculator describes the workload once, compares up to three ways to run it (a pay-per-token API or your own GPUs, wherever they are hosted), and shows the monthly and yearly bill under conservative, normal and worst-case scenarios.</p>
+      <div class="stats arc-stats" role="list">
+        <div class="stat" role="listitem"><b>3</b><span>ways to run the same feature, compared side by side</span></div>
+        <div class="stat" role="listitem"><b>3</b><span>scenarios, including a 100%-of-cap ceiling</span></div>
+        <div class="stat" role="listitem"><b>12</b><span>months modelled one by one, with growth and ramp-up</span></div>
+        <div class="stat" role="listitem"><b>14/14</b><span>tests pass on the cost engine</span></div>
+      </div>
+
+      <div class="arc card" id="arc-app">
+        <div class="arc-top">
+          <div class="arc-tabs" id="arc-tabs" role="group" aria-label="Setups to compare"></div>
+          <button type="button" class="arc-link" data-a="reset">Reset sample values</button>
+        </div>
+        <div class="arc-grid">
+          <div class="arc-inputs">
+            <details open><summary>Workload, shared by every setup</summary><div class="arc-f" id="arc-wl"></div></details>
+            <details open><summary>This setup: model, hosting and infrastructure</summary><div id="arc-ed"></div></details>
+            <details><summary>Scenarios</summary>
+              <p class="arc-hint">Normal is your best estimate. Conservative assumes lighter use. Worst case is the ceiling: every user active from month 1 at their full daily cap, with no ramp.</p>
+              <div class="arc-scroll"><table class="arc-sc" id="arc-sc"></table></div>
+            </details>
+          </div>
+          <div class="arc-out" aria-live="polite">
+            <div class="arc-cards" id="arc-cards"></div>
+            <div class="arc-legend" id="arc-lg"></div>
+            <div class="arc-fig"><svg id="arc-ch" role="img" aria-label="Monthly cost for 12 months under each scenario"></svg><div class="arc-tip" id="arc-tip" hidden></div></div>
+          </div>
+        </div>
+        <p class="arc-sub">All setups, first 12 months</p>
+        <div class="arc-scroll"><table class="arc-cmp" id="arc-cmp"></table></div>
+        <p class="arc-hint" id="arc-cmpn"></p>
+        <details><summary>Month by month</summary><div class="arc-scroll"><table class="arc-mt" id="arc-mt"></table></div></details>
+        <div class="arc-foot"><button type="button" class="arc-btn" data-a="copy">Copy results as CSV</button><span id="arc-msg" role="status"></span><span>All figures in USD. Sample prices are illustrative, not quotes.</span></div>
+      </div>
+
+      <div class="fcols" style="margin-top:28px">
+        <div><h4>Key decisions</h4><ul>
+          <li>Worst case is a ceiling, not a forecast: every user at 100% of their daily cap from month 1</li>
+          <li>Yearly cost adds up the 12 modelled months, not 12 × one month</li>
+          <li>Generic inputs only: no vendor names and no hard-coded prices</li></ul></div>
+        <div><h4>What the sample shows</h4><p>The small-model API is cheapest on the normal scenario ($9,950 a year). Self-hosting costs the most at this volume because always-on GPUs set a floor, but that floor makes it the most predictable: its worst case is 1.2× normal, against 9.1× for the large-model API.</p></div>
+        <div><h4>How I tested it</h4><p>14 unit tests on the cost engine: API and cached pricing, the GPU floor versus token-driven scaling, ramp-up, growth, the worst-case cap, and blank or negative inputs.</p></div>
+      </div>
+      <div class="btns" style="margin-top:24px">
+        <a class="btn primary" href="https://lakshmiprasanna93.github.io/#ai-run-calculator">See it on my portfolio</a>
+        <a class="btn" href="https://github.com/LakshmiPrasanna93/ai-run-calculator/blob/main/docs/PRD.md">Read the PRD</a>
+      </div>
+      <p class="sub" style="margin-top:16px;font-size:15px">Sample prices and volumes are illustrative, not quotes from any provider. Everything runs in your browser; nothing you type is sent anywhere.</p>
+    </div>
+  </section>
+</main>
+<script>
+// AI Run Calculator: cost engine.
+// Pure functions, no DOM. Runs in the browser (window.AIRun) and in Node (module.exports).
+(function (root) {
+  'use strict';
+
+  const MONTHS = 12;
+  const HOURS_PER_MONTH = 730;
+  const SCENARIOS = [
+    { key: 'c', name: 'Conservative' },
+    { key: 'n', name: 'Normal' },
+    { key: 'w', name: 'Worst case' },
+  ];
+
+  const nz = v => (Number.isFinite(+v) && +v > 0 ? +v : 0);
+
+  function defaults() {
+    const fixed = () => [
+      { n: 'Vector database', v: 300 },
+      { n: 'Observability and evals', v: 150 },
+      { n: 'Storage and logs', v: 80 },
+    ];
+    return {
+      workload: { users: 2000, growth: 6, rpd: 5, cap: 20, days: 21, act0: 15, act1: 45, ramp: 6, calls: 2, tin: 3500, tout: 450 },
+      scenarios: {
+        c: { u: 0.7, g: 0.5, t: 0.9, h: 1.15 },
+        n: { u: 1, g: 1, t: 1, h: 1 },
+        w: { u: 1, g: 1, t: 1, h: 1 },
+      },
+      setups: [
+        { name: 'Hosted API · large model', host: 'api', where: 'Public cloud · US region', uplift: 0, pin: 3, pout: 15, pcache: 0.3, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: fixed(), vark: 0.4 },
+        { name: 'Hosted API · small model', host: 'api', where: 'Public cloud · US region', uplift: 0, pin: 0.25, pout: 1.25, pcache: 0.03, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: fixed(), vark: 0.4 },
+        { name: 'Self-hosted · open model', host: 'gpu', where: 'Private cloud · India region', uplift: 0, pin: 3, pout: 15, pcache: 0.3, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: [...fixed(), { n: 'MLOps and on-call', v: 600 }], vark: 0.4 },
+      ],
+    };
+  }
+
+  // Requests in month i (0-based). Worst case = every user active from month 1 at the full daily cap.
+  function requests(w, m, key, i) {
+    const users = nz(w.users) * Math.pow(1 + (nz(w.growth) / 100) * nz(m.g), i);
+    if (key === 'w') return { users, req: users * nz(w.cap) * nz(w.days) };
+    const ramp = nz(w.ramp);
+    const share = (nz(w.act0) + (nz(w.act1) - nz(w.act0)) * Math.min(1, ramp > 0 ? i / ramp : 1)) / 100;
+    return { users, req: users * share * nz(w.rpd) * nz(m.u) * nz(w.days) };
+  }
+
+  function modelCost(s, tin, tout, m) {
+    const uplift = 1 + nz(s.uplift) / 100;
+    if (s.host === 'gpu') {
+      const needed = (tin + tout) / (Math.max(1, nz(s.tps)) * 3600) / Math.max(0.05, nz(s.util) / 100);
+      const gpuh = Math.max(nz(s.ming) * HOURS_PER_MONTH, needed);
+      return { model: gpuh * nz(s.gpu) * uplift, gpuh };
+    }
+    const hit = Math.min(1, (nz(s.hit) / 100) * nz(m.h));
+    const disc = 1 - Math.min(100, nz(s.disc)) / 100;
+    const model = ((tin * (1 - hit) * nz(s.pin) + tin * hit * nz(s.pcache) + tout * nz(s.pout)) / 1e6) * disc * uplift;
+    return { model, gpuh: 0 };
+  }
+
+  // 12 monthly rows for one setup under one scenario.
+  function project(state, setup, key) {
+    const w = state.workload, m = state.scenarios[key];
+    const fixed = (setup.fixed || []).reduce((a, x) => a + nz(x.v), 0);
+    const rows = [];
+    for (let i = 0; i < MONTHS; i++) {
+      const { users, req } = requests(w, m, key, i);
+      const calls = req * nz(w.calls);
+      const tin = calls * nz(w.tin) * nz(m.t);
+      const tout = calls * nz(w.tout) * nz(m.t);
+      const { model, gpuh } = modelCost(setup, tin, tout, m);
+      const infra = fixed + (req / 1000) * nz(setup.vark);
+      rows.push({ users, req, tin, tout, model, infra, total: model + infra, gpuh });
+    }
+    return rows;
+  }
+
+  // Yearly figures are the sum of the 12 modelled months, so growth and ramp are included.
+  function summarise(rows) {
+    const sum = f => rows.reduce((a, r) => a + r[f], 0);
+    const year = sum('total'), req = sum('req');
+    return {
+      year,
+      avg: year / rows.length,
+      first: rows[0].total,
+      last: rows[rows.length - 1].total,
+      perRequest: req ? year / req : 0,
+      requests: req,
+      modelShare: year ? sum('model') / year : 0,
+      avgGpus: sum('gpuh') / rows.length / HOURS_PER_MONTH,
+    };
+  }
+
+  function compare(state) {
+    return state.setups.map(s => {
+      const out = {};
+      SCENARIOS.forEach(({ key }) => (out[key] = summarise(project(state, s, key))));
+      return out;
+    });
+  }
+
+  const api = { MONTHS, HOURS_PER_MONTH, SCENARIOS, defaults, requests, modelCost, project, summarise, compare };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.AIRun = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// AI Run Calculator: interface. Needs src/engine.js (window.AIRun) and the markup in src/calculator.html.
+(function () {
+  'use strict';
+  const app = document.getElementById('arc-app');
+  if (!app || !window.AIRun) return;
+  const E = window.AIRun;
+  const $ = s => app.querySelector(s);
+  const COL = { c: 'var(--arc-c)', n: 'var(--arc-n)', w: 'var(--arc-w)' };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const now = new Date(), nx = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const startDefault = `${nx.getFullYear()}-${String(nx.getMonth() + 1).padStart(2, '0')}`;
+  let S = Object.assign(E.defaults(), { start: startDefault, sel: 0 });
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cur = () => S.setups[S.sel];
+  const ref = p => {
+    const a = p.split('.'), head = a.shift();
+    let o = head === 's' ? cur() : head === 'w' ? S.workload : S.scenarios;
+    for (let i = 0; i < a.length - 1; i++) o = o[a[i]];
+    return [o, a[a.length - 1]];
+  };
+  const usd = (v, dp = 0) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const kfmt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + 'K' : '$' + Math.round(v));
+  const num = v => Math.round(v).toLocaleString('en-US');
+  const mlabel = i => { const [y, m] = S.start.split('-').map(Number); const t = new Date(y, m - 1 + i, 1); return MON[t.getMonth()] + ' ' + String(t.getFullYear()).slice(2); };
+
+  const fld = (label, path, unit, hint = '') => {
+    const [o, k] = ref(path);
+    return `<label class="arc-fld"><span>${label}${hint ? `<small>${hint}</small>` : ''}</span><span class="arc-in"><input type="number" inputmode="decimal" step="any" min="0" data-p="${path}" value="${esc(o[k])}">${unit ? `<em>${unit}</em>` : ''}</span></label>`;
+  };
+  const txt = (label, path) => {
+    const [o, k] = ref(path);
+    return `<label class="arc-fld arc-wide"><span>${label}</span><span class="arc-in"><input type="text" data-t="${path}" value="${esc(o[k])}"></span></label>`;
+  };
+
+  function renderWorkload() {
+    $('#arc-wl').innerHTML = `<label class="arc-fld arc-wide"><span>First month</span><span class="arc-in"><input type="month" data-start="1" value="${esc(S.start)}"></span></label>` + [
+      fld('Users at launch', 'w.users', 'people'), fld('User growth', 'w.growth', '% / mo'),
+      fld('Requests per active user', 'w.rpd', '/ day', 'typical use'), fld('Daily cap per user', 'w.cap', '/ day', 'used by the worst case'),
+      fld('Active users at launch', 'w.act0', '%'), fld('Active users at steady state', 'w.act1', '%'),
+      fld('Months to steady state', 'w.ramp', 'months'), fld('Working days', 'w.days', '/ month'),
+      fld('Model calls per request', 'w.calls', 'calls', 'agents and tools add calls'), fld('Input tokens per call', 'w.tin', 'tokens', 'prompt, context, history'),
+      fld('Output tokens per call', 'w.tout', 'tokens'),
+    ].join('');
+  }
+
+  function renderTabs() {
+    $('#arc-tabs').innerHTML = S.setups.map((s, i) => `<button type="button" data-a="tab" data-i="${i}" aria-pressed="${i === S.sel}">${esc(s.name || 'Setup ' + (i + 1))}</button>`).join('') +
+      (S.setups.length < 3 ? '<button type="button" class="arc-add" data-a="add">+ Add setup</button>' : '');
+  }
+
+  function renderSetup() {
+    const s = cur(), isApi = s.host === 'api';
+    $('#arc-ed').innerHTML = `<div class="arc-f">${txt('Setup name', 's.name')}
+      <label class="arc-fld"><span>How the model runs</span><select data-h="1"><option value="api"${isApi ? ' selected' : ''}>Pay-per-token API</option><option value="gpu"${isApi ? '' : ' selected'}>Self-hosted on GPUs</option></select></label>
+      ${fld('Regional price uplift', 's.uplift', '%', '0 if none')}${txt('Where it is hosted', 's.where')}
+      ${isApi
+        ? fld('Input price', 's.pin', '$ / 1M tok') + fld('Output price', 's.pout', '$ / 1M tok') + fld('Cached input price', 's.pcache', '$ / 1M tok') + fld('Cache hit rate', 's.hit', '%', 'share of input cached') + fld('Negotiated discount', 's.disc', '%')
+        : fld('GPU rate', 's.gpu', '$ / GPU-hr') + fld('Throughput per GPU', 's.tps', 'tok / sec', 'input + output') + fld('Always-on GPUs', 's.ming', 'GPUs', 'kept running 24×7') + fld('Target GPU utilisation', 's.util', '%')}
+      </div>
+      <p class="arc-sub">Infrastructure around the model</p>
+      ${s.fixed.map((x, i) => `<div class="arc-fx"><span class="arc-in"><input type="text" aria-label="Cost item name" data-t="s.fixed.${i}.n" value="${esc(x.n)}"></span><span class="arc-in"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(x.n)}, monthly cost" data-p="s.fixed.${i}.v" value="${esc(x.v)}"><em>$ / mo</em></span><button type="button" class="arc-link" data-a="rmfix" data-i="${i}" aria-label="Remove ${esc(x.n)}">Remove</button></div>`).join('')}
+      <button type="button" class="arc-link" data-a="addfix">+ Add fixed cost</button>
+      <div class="arc-f" style="margin-top:8px">${fld('Variable infrastructure', 's.vark', '$ / 1K req', 'queue, database, network')}</div>
+      <div class="arc-row"><button type="button" class="arc-link" data-a="dup">Duplicate setup</button>${S.setups.length > 1 ? '<button type="button" class="arc-link" data-a="rm">Remove setup</button>' : ''}</div>`;
+  }
+
+  function renderScenarios() {
+    const rows = [['Requests per user', 'u'], ['User growth', 'g'], ['Tokens per call', 't'], ['Cache hit rate', 'h']];
+    $('#arc-sc').innerHTML = `<thead><tr><th>Multiplier</th>${E.SCENARIOS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>` +
+      rows.map(([l, k]) => `<tr><td>${l}</td>${E.SCENARIOS.map(({ key, name }) => key === 'w' && k === 'u'
+        ? '<td class="arc-cap">100% of cap, every user, from month 1</td>'
+        : `<td><span class="arc-in"><input type="number" inputmode="decimal" step="0.05" min="0" aria-label="${l}, ${name}" data-p="sc.${key}.${k}" value="${esc(S.scenarios[key][k])}"><em>×</em></span></td>`).join('')}</tr>`).join('') + '</tbody>';
+  }
+
+  let R = null, geo = null;
+  function calc() {
+    const s = cur();
+    R = {}; E.SCENARIOS.forEach(({ key }) => (R[key] = E.project(S, s, key)));
+    $('#arc-cards').innerHTML = E.SCENARIOS.map(({ key, name }) => {
+      const t = E.summarise(R[key]);
+      return `<div class="arc-card" style="--c:${COL[key]}"><span>${name} · 12 months</span><b>${usd(t.year)}</b><small>${usd(t.avg)} a month on average<br>${usd(t.first)} in month 1 → ${usd(t.last)} in month 12<br>${usd(t.perRequest, 4)} a request</small></div>`;
+    }).join('');
+    $('#arc-lg').innerHTML = E.SCENARIOS.map(({ key, name }) => `<span style="--c:${COL[key]}"><i></i>${name}</span>`).join('') + `<span>${esc(s.name)} · monthly cost, model + infrastructure</span>`;
+
+    const all = E.compare(S);
+    const lo = all.reduce((b, o, i) => (o.n.year < all[b].n.year ? i : b), 0);
+    $('#arc-cmp').innerHTML = `<thead><tr><th>Setup</th>${E.SCENARIOS.map(x => `<th>${x.name}</th>`).join('')}<th>Normal, per 1K requests</th><th>Model share</th></tr></thead><tbody>` +
+      S.setups.map((su, i) => {
+        const o = all[i];
+        return `<tr><td><b>${esc(su.name)}</b>${i === lo && S.setups.length > 1 ? '<span class="arc-tag">Lowest normal</span>' : ''}<span class="arc-meta">${su.host === 'api' ? 'API' : 'Self-hosted · ≈' + o.n.avgGpus.toFixed(1) + ' GPUs on average'} · ${esc(su.where)}</span></td>` +
+          `<td class="arc-num">${usd(o.c.year)}</td><td class="arc-num"><b>${usd(o.n.year)}</b></td><td class="arc-num">${usd(o.w.year)}</td><td class="arc-num">${usd(o.n.perRequest * 1000, 2)}</td><td class="arc-num">${Math.round(o.n.modelShare * 100)}%</td></tr>`;
+      }).join('') + '</tbody>';
+    const ord = all.map((o, i) => [o.n.year, i]).sort((a, b) => a[0] - b[0]);
+    const sel = all[S.sel];
+    $('#arc-cmpn').textContent = (all.length > 1
+      ? `On the normal scenario, ${S.setups[ord[0][1]].name} costs ${usd(ord[ord.length - 1][0] - ord[0][0])} less over 12 months than ${S.setups[ord[ord.length - 1][1]].name}. `
+      : '') + `For ${s.name}, the worst case is ${(sel.w.year / Math.max(1, sel.n.year)).toFixed(1)}× normal.`;
+    $('#arc-mt').innerHTML = `<thead><tr><th>Month</th><th>Requests, normal</th>${E.SCENARIOS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>` +
+      R.n.map((x, i) => `<tr><td>${mlabel(i)}</td><td class="arc-num">${num(x.req)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(R[key][i].total)}</td>`).join('')}</tr>`).join('') +
+      `<tr class="arc-tot"><td>12 months</td><td class="arc-num">${num(R.n.reduce((a, x) => a + x.req, 0))}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(E.summarise(R[key]).year)}</td>`).join('')}</tr></tbody>`;
+    draw();
+  }
+
+  const svg = $('#arc-ch'), tip = $('#arc-tip');
+  function draw() {
+    if (!R) return;
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const nar = W < 520, p = { l: nar ? 44 : 56, r: nar ? 12 : 96, t: 12, b: 26 };
+    let mx = Math.max(1, ...E.SCENARIOS.flatMap(({ key }) => R[key].map(x => x.total)));
+    const raw = mx / 4, e = 10 ** Math.floor(Math.log10(raw)), f = raw / e; mx = 4 * e * (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10);
+    const x = i => p.l + (i * (W - p.l - p.r)) / 11, y = v => H - p.b - (v / mx) * (H - p.t - p.b);
+    geo = { x, p, W };
+    let g = '';
+    for (let i = 0; i <= 4; i++) { const v = (mx * i) / 4; g += `<line x1="${p.l}" x2="${W - p.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${p.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--muted)">${kfmt(v)}</text>`; }
+    for (let i = 0; i < 12; i++) if (!nar || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--muted)">${mlabel(i).split(' ')[0]}</text>`;
+    g += E.SCENARIOS.map(({ key }) => `<path d="${R[key].map((d, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(d.total).toFixed(1)).join('')}" fill="none" stroke="${COL[key]}" stroke-width="2" stroke-linejoin="round"/>`).join('');
+    if (!nar) {
+      const L = E.SCENARIOS.map(({ key, name }) => ({ name, v: R[key][11].total, y: y(R[key][11].total) })).sort((a, b) => a.y - b.y);
+      for (let i = 1; i < L.length; i++) if (L[i].y - L[i - 1].y < 30) L[i].y = L[i - 1].y + 30;
+      g += L.map(o => `<text x="${W - p.r + 8}" y="${o.y - 2}" font-size="12" fill="var(--text)">${o.name}</text><text x="${W - p.r + 8}" y="${o.y + 12}" font-size="12" fill="var(--muted)">${kfmt(o.v)}</text>`).join('');
+    }
+    g += `<line class="arc-xh" y1="${p.t}" y2="${H - p.b}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    svg.innerHTML = g;
+  }
+  const ro = new ResizeObserver(draw); ro.observe(svg);
+  function leave() { tip.hidden = true; const xh = svg.querySelector('.arc-xh'); if (xh) xh.setAttribute('visibility', 'hidden'); }
+  svg.addEventListener('pointermove', ev => {
+    if (!geo || !R) return;
+    const r = svg.getBoundingClientRect();
+    const i = Math.round((ev.clientX - r.left - geo.p.l) / ((geo.W - geo.p.l - geo.p.r) / 11));
+    if (i < 0 || i > 11) return leave();
+    const xh = svg.querySelector('.arc-xh');
+    xh.setAttribute('x1', geo.x(i)); xh.setAttribute('x2', geo.x(i)); xh.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>${mlabel(i)}</b><br>` + E.SCENARIOS.map(({ key, name }) => `<span style="color:${COL[key]}">●</span> ${name}: ${usd(R[key][i].total)}`).join('<br>') + `<br><small>${num(R.n[i].req)} requests, normal</small>`;
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(0, geo.x(i) + 12), r.width - tip.offsetWidth) + 'px';
+  });
+  svg.addEventListener('pointerleave', leave);
+
+  app.addEventListener('input', ev => {
+    const t = ev.target;
+    if (t.dataset.start) { if (t.value) S.start = t.value; }
+    else if (t.dataset.p) { const [o, k] = ref(t.dataset.p); const v = parseFloat(t.value); o[k] = Number.isFinite(v) && v >= 0 ? v : 0; }
+    else if (t.dataset.t) { const [o, k] = ref(t.dataset.t); o[k] = t.value; if (t.dataset.t === 's.name') renderTabs(); }
+    else return;
+    calc();
+  });
+  app.addEventListener('change', ev => { if (ev.target.dataset.h) { cur().host = ev.target.value; renderSetup(); calc(); } });
+  app.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a, i = +b.dataset.i;
+    $('#arc-msg').textContent = '';
+    if (a === 'tab') S.sel = i;
+    else if (a === 'add') { const n = E.defaults().setups[1]; n.name = 'Setup ' + (S.setups.length + 1); S.setups.push(n); S.sel = S.setups.length - 1; }
+    else if (a === 'dup') { if (S.setups.length >= 3) { $('#arc-msg').textContent = 'Up to three setups. Remove one to duplicate.'; return; } const c = JSON.parse(JSON.stringify(cur())); c.name += ' (copy)'; S.setups.push(c); S.sel = S.setups.length - 1; }
+    else if (a === 'rm') { S.setups.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); }
+    else if (a === 'addfix') cur().fixed.push({ n: 'New item', v: 0 });
+    else if (a === 'rmfix') cur().fixed.splice(i, 1);
+    else if (a === 'reset') { S = Object.assign(E.defaults(), { start: startDefault, sel: 0 }); renderWorkload(); renderScenarios(); }
+    else if (a === 'copy') {
+      const rows = [['Setup', 'Hosting', 'Where', 'Scenario', 'Month', 'Requests', 'Model cost (USD)', 'Infrastructure (USD)', 'Total (USD)']];
+      S.setups.forEach(su => E.SCENARIOS.forEach(({ key, name }) => E.project(S, su, key).forEach((x, j) =>
+        rows.push([su.name, su.host === 'api' ? 'API' : 'Self-hosted', su.where, name, mlabel(j), Math.round(x.req), x.model.toFixed(2), x.infra.toFixed(2), x.total.toFixed(2)]))));
+      const csv = rows.map(r => r.map(c => (/[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c)).join(',')).join('\n');
+      navigator.clipboard.writeText(csv).then(() => ($('#arc-msg').textContent = 'Copied. Paste into any spreadsheet.'), () => ($('#arc-msg').textContent = 'Your browser blocked the copy.'));
+      return;
+    }
+    renderTabs(); renderSetup(); calc();
+  });
+
+  renderWorkload(); renderTabs(); renderSetup(); renderScenarios(); calc();
+})();
+</script>
+</body>
+</html>

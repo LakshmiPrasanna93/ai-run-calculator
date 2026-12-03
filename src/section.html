@@ -1,0 +1,29 @@
+  <section id="ai-run-calculator" aria-labelledby="arc-h">
+    <div class="wrap">
+      <p class="eyebrow">Prototype · AI unit economics</p>
+      <h2 id="arc-h">AI Run Calculator: what an AI feature will cost to run</h2>
+      <p class="sub">Before an AI feature ships, someone has to answer "what will this cost us to run?" The answer is usually a one-off spreadsheet built around one model and one guess at usage, and it has to be rebuilt whenever the model, the hosting or the usage changes. AI Run Calculator describes the workload once, compares up to three ways to run it (a pay-per-token API or your own GPUs, wherever they are hosted), and shows the monthly and yearly bill under conservative, normal and worst-case scenarios.</p>
+      <div class="stats arc-stats" role="list">
+        <div class="stat" role="listitem"><b>3</b><span>ways to run the same feature, compared side by side</span></div>
+        <div class="stat" role="listitem"><b>3</b><span>scenarios, including a 100%-of-cap ceiling</span></div>
+        <div class="stat" role="listitem"><b>12</b><span>months modelled one by one, with growth and ramp-up</span></div>
+        <div class="stat" role="listitem"><b>14/14</b><span>tests pass on the cost engine</span></div>
+      </div>
+
+<!--CALCULATOR-->
+
+      <div class="fcols" style="margin-top:28px">
+        <div><h4>Key decisions</h4><ul>
+          <li>Worst case is a ceiling, not a forecast: every user at 100% of their daily cap from month 1</li>
+          <li>Yearly cost adds up the 12 modelled months, not 12 × one month</li>
+          <li>Generic inputs only: no vendor names and no hard-coded prices</li></ul></div>
+        <div><h4>What the sample shows</h4><p>The small-model API is cheapest on the normal scenario ({{small_n}} a year). Self-hosting costs the most at this volume because always-on GPUs set a floor, but that floor makes it the most predictable: its worst case is {{self_ratio}}× normal, against {{large_ratio}}× for the large-model API.</p></div>
+        <div><h4>How I tested it</h4><p>14 unit tests on the cost engine: API and cached pricing, the GPU floor versus token-driven scaling, ramp-up, growth, the worst-case cap, and blank or negative inputs.</p></div>
+      </div>
+      <div class="btns" style="margin-top:24px">
+        <a class="btn primary" href="https://github.com/LakshmiPrasanna93/ai-run-calculator">View the repo</a>
+        <a class="btn" href="https://github.com/LakshmiPrasanna93/ai-run-calculator/blob/main/docs/PRD.md">Read the PRD</a>
+      </div>
+      <p class="sub" style="margin-top:16px;font-size:15px">Sample prices and volumes are illustrative, not quotes from any provider. Everything runs in your browser; nothing you type is sent anywhere.</p>
+    </div>
+  </section>

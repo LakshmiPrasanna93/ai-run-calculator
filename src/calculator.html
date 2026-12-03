@@ -1,0 +1,26 @@
+<div class="arc card" id="arc-app">
+  <div class="arc-top">
+    <div class="arc-tabs" id="arc-tabs" role="group" aria-label="Setups to compare"></div>
+    <button type="button" class="arc-link" data-a="reset">Reset sample values</button>
+  </div>
+  <div class="arc-grid">
+    <div class="arc-inputs">
+      <details open><summary>Workload, shared by every setup</summary><div class="arc-f" id="arc-wl"></div></details>
+      <details open><summary>This setup: model, hosting and infrastructure</summary><div id="arc-ed"></div></details>
+      <details><summary>Scenarios</summary>
+        <p class="arc-hint">Normal is your best estimate. Conservative assumes lighter use. Worst case is the ceiling: every user active from month 1 at their full daily cap, with no ramp.</p>
+        <div class="arc-scroll"><table class="arc-sc" id="arc-sc"></table></div>
+      </details>
+    </div>
+    <div class="arc-out" aria-live="polite">
+      <div class="arc-cards" id="arc-cards"></div>
+      <div class="arc-legend" id="arc-lg"></div>
+      <div class="arc-fig"><svg id="arc-ch" role="img" aria-label="Monthly cost for 12 months under each scenario"></svg><div class="arc-tip" id="arc-tip" hidden></div></div>
+    </div>
+  </div>
+  <p class="arc-sub">All setups, first 12 months</p>
+  <div class="arc-scroll"><table class="arc-cmp" id="arc-cmp"></table></div>
+  <p class="arc-hint" id="arc-cmpn"></p>
+  <details><summary>Month by month</summary><div class="arc-scroll"><table class="arc-mt" id="arc-mt"></table></div></details>
+  <div class="arc-foot"><button type="button" class="arc-btn" data-a="copy">Copy results as CSV</button><span id="arc-msg" role="status"></span><span>All figures in USD. Sample prices are illustrative, not quotes.</span></div>
+</div>
