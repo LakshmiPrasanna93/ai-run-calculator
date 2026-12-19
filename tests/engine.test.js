@@ -109,3 +109,70 @@ test('bad inputs (negative, blank, text) are treated as zero, never NaN', () => 
   assert.equal(r.req, 0);
   assert.ok(Number.isFinite(r.total));
 });
+
+// ---- Business case (ROI) ----
+// A flat enterprise: 1,000 employees, 50% active from month 1, 2 hours a week saved, $50 an hour, 100% realised, 20 working days (4 weeks).
+function biz() {
+  const s = flat();
+  s.roi = { staff: 1000, act0: 50, act1: 50, ramp: 0, hours: 2, rate: 50, real: 100, impl: [{ n: 'build', v: 500000 }], ops: [{ n: 'support', v: 5000 }] };
+  return s;
+}
+
+test('ROI value = active users × hours a week × weeks × hourly cost × realisation', () => {
+  const s = biz(); s.roi.real = 40;
+  const r = E.roiProject(s, api(), 'n')[0];
+  close(r.active, 500, 'active users');
+  close(r.hours, 500 * 2 * 4, 'hours saved');
+  close(r.value, 500 * 2 * 4 * 50 * 0.4, 'value');
+});
+
+test('ROI run cost comes from the engine with employees as users and adoption as the active share', () => {
+  const s = biz();
+  const r = E.roiProject(s, api(), 'n');
+  const st = Object.assign({}, s, { workload: Object.assign({}, s.workload, { users: 1000, growth: 0, act0: 50, act1: 50, ramp: 0 }) });
+  close(r[3].run, E.project(st, api(), 'n')[3].total, 'run cost');
+  close(r[0].cost, 500000 + 5000 + r[0].run, 'month 1 carries implementation');
+  close(r[1].cost, 5000 + r[1].run, 'later months do not');
+});
+
+test('ROI summary: ROI, payback month and year-2 run rate', () => {
+  const s = biz();
+  const rows = E.roiProject(s, api(), 'n'), t = E.roiSummary(rows);
+  close(t.roi, (t.value - t.cost) / t.cost, 'ROI');
+  const pb = rows.findIndex(r => r.cum >= 0) + 1;
+  assert.equal(t.payback, pb);
+  assert.ok(pb > 1, 'implementation delays payback past month 1');
+  assert.ok(rows[pb - 2].cum < 0, 'still negative the month before payback');
+  const last = rows[11];
+  close(t.runRateRoi, (last.value - last.ops - last.run) / (last.ops + last.run), 'run-rate ROI');
+});
+
+test('break-even adoption makes 12-month value equal 12-month cost', () => {
+  const s = biz();
+  const be = E.breakEven(s, api(), 'n');
+  assert.ok(be > 0 && be < 1);
+  const t = E.roiSummary(E.roiProject(s, api(), 'n', be));
+  close(t.value, t.cost, 'value = cost at break-even');
+  const on = E.breakEven(s, api(), 'n', false);
+  assert.ok(on < be, 'ongoing break-even is lower once implementation is excluded');
+});
+
+test('break-even is null when even full adoption cannot pay back', () => {
+  const s = biz(); s.roi.hours = 0.01;
+  assert.equal(E.breakEven(s, api(), 'n'), null);
+  assert.equal(E.roiSummary(E.roiProject(s, api(), 'n')).payback, null);
+});
+
+test('worst case raises the run bill but not the value; conservative lowers value', () => {
+  const s = E.defaults(), su = s.setups[0];
+  const n = E.roiSummary(E.roiProject(s, su, 'n')), w = E.roiSummary(E.roiProject(s, su, 'w')), c = E.roiSummary(E.roiProject(s, su, 'c'));
+  close(w.value, n.value, 'same value');
+  assert.ok(w.run > n.run && w.roi < n.roi, 'worst case costs more, returns less');
+  assert.ok(c.value < n.value, 'conservative value is lower');
+});
+
+test('bad ROI inputs are treated as zero, never NaN', () => {
+  const s = biz(); Object.assign(s.roi, { staff: 'abc', hours: -3, impl: [{ n: 'x', v: '' }] });
+  const t = E.roiSummary(E.roiProject(s, api(), 'n'));
+  assert.ok([t.value, t.cost, t.roi, t.runRateRoi].every(Number.isFinite));
+});

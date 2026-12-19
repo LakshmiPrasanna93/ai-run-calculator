@@ -94,8 +94,23 @@
   .arc-cap{font-size:12px;color:var(--muted)}
   .arc-tot td{font-weight:700}
   .arc-foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted)}
+  .arc-roi{border-top:2px solid var(--line);margin-top:12px;padding-top:4px}
+  .arc-roi-out{position:static}
+  #arc-roi-note{margin:14px 0 0}
+  .arc-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+  .arc-kpi{border-top:3px solid var(--arc-n);padding-top:8px}
+  .arc-kpi.arc-hero{border-top-color:var(--accent)}
+  .arc-kpi span{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .arc-kpi b{display:block;font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em;margin:2px 0 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .arc-kpi small{display:block;font-size:12px;line-height:1.5;color:var(--muted)}
+  .arc-bars{display:grid;gap:6px;margin-top:6px;font-size:13px}
+  .arc-bar{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:8px;align-items:center}
+  .arc-bar>span:first-child{color:var(--muted)}
+  .arc-bar i{display:block;height:12px;border-radius:3px;background:var(--c);min-width:2px}
+  .arc-bar b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .arc-neg{color:var(--arc-w)}
   @media (max-width:820px){.arc-grid{grid-template-columns:minmax(0,1fr)}.arc-out{position:static;order:-1}}
-  @media (max-width:560px){.arc{padding:16px}.arc-f{grid-template-columns:minmax(0,1fr)}.arc-cards{grid-template-columns:minmax(0,1fr)}
+  @media (max-width:560px){.arc{padding:16px}.arc-f{grid-template-columns:minmax(0,1fr)}.arc-cards{grid-template-columns:minmax(0,1fr)}.arc-bar{grid-template-columns:110px minmax(0,1fr) 72px}.arc-kpis{grid-template-columns:minmax(0,1fr)}
        .arc-fx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.arc-fx .arc-link{grid-column:1/-1;justify-self:start}}
 </style>
 </head>
@@ -105,12 +120,13 @@
     <div class="wrap">
       <p class="eyebrow">Prototype · AI unit economics</p>
       <h2 id="arc-h">AI Run Calculator: what an AI feature will cost to run</h2>
-      <p class="sub">Before an AI feature ships, someone has to answer "what will this cost us to run?" The answer is usually a one-off spreadsheet built around one model and one guess at usage, and it has to be rebuilt whenever the model, the hosting or the usage changes. AI Run Calculator describes the workload once, compares up to three ways to run it (a pay-per-token API or your own GPUs, wherever they are hosted), and shows the monthly and yearly bill under conservative, normal and worst-case scenarios.</p>
+      <p class="sub">Before an AI feature ships, someone has to answer "what will this cost us to run?" The answer is usually a one-off spreadsheet built around one model and one guess at usage, and it has to be rebuilt whenever the model, the hosting or the usage changes. AI Run Calculator describes the workload once, compares up to three ways to run it (a pay-per-token API or your own GPUs, wherever they are hosted), and shows the monthly and yearly bill under conservative, normal and worst-case scenarios. A business-case view then puts that bill next to the value: a hypothetical enterprise rollout with implementation and operating costs, employee hours saved, payback, break-even adoption and year-1 ROI.</p>
       <div class="stats arc-stats" role="list">
         <div class="stat" role="listitem"><b>3</b><span>ways to run the same feature, compared side by side</span></div>
         <div class="stat" role="listitem"><b>3</b><span>scenarios, including a 100%-of-cap ceiling</span></div>
         <div class="stat" role="listitem"><b>12</b><span>months modelled one by one, with growth and ramp-up</span></div>
-        <div class="stat" role="listitem"><b>14/14</b><span>tests pass on the cost engine</span></div>
+        <div class="stat" role="listitem"><b>13%</b><span>of employees must use it to pay back in year 1, in the sample business case</span></div>
+        <div class="stat" role="listitem"><b>21/21</b><span>tests pass on the cost and ROI engine</span></div>
       </div>
 
       <div class="arc card" id="arc-app">
@@ -136,6 +152,24 @@
         <p class="arc-sub">All setups, first 12 months</p>
         <div class="arc-scroll"><table class="arc-cmp" id="arc-cmp"></table></div>
         <p class="arc-hint" id="arc-cmpn"></p>
+        <div class="arc-roi" id="arc-roi-box">
+          <p class="arc-sub">Business case: a hypothetical enterprise rollout</p>
+          <p class="arc-hint">A company gives the feature to its own employees. The workload above becomes its staff: no headcount growth, and the active share follows the adoption ramp below. Requests per user, tokens and the selected setup's prices still drive the run cost.</p>
+          <div class="arc-grid">
+            <div class="arc-inputs">
+              <details open><summary>Adoption and time saved</summary><div class="arc-f" id="arc-roi-in"></div></details>
+              <details open><summary>Implementation and operations</summary><div id="arc-roi-cost"></div></details>
+            </div>
+            <div class="arc-out arc-roi-out">
+              <div class="arc-kpis" id="arc-roi-kpi"></div>
+              <p class="arc-hint" id="arc-roi-note"></p>
+              <div class="arc-bars" id="arc-roi-bars"></div>
+            </div>
+          </div>
+          <p class="arc-sub">Business case for every setup</p>
+          <div class="arc-scroll"><table class="arc-cmp" id="arc-roi-cmp"></table></div>
+          <details><summary>Business case month by month</summary><div class="arc-scroll"><table class="arc-mt" id="arc-roi-mt"></table></div></details>
+        </div>
         <details><summary>Month by month</summary><div class="arc-scroll"><table class="arc-mt" id="arc-mt"></table></div></details>
         <div class="arc-foot"><button type="button" class="arc-btn" data-a="copy">Copy results as CSV</button><span id="arc-msg" role="status"></span><span>All figures in USD. Sample prices are illustrative, not quotes.</span></div>
       </div>
@@ -144,9 +178,10 @@
         <div><h4>Key decisions</h4><ul>
           <li>Worst case is a ceiling, not a forecast: every user at 100% of their daily cap from month 1</li>
           <li>Yearly cost adds up the 12 modelled months, not 12 × one month</li>
-          <li>Generic inputs only: no vendor names and no hard-coded prices</li></ul></div>
-        <div><h4>What the sample shows</h4><p>The small-model API is cheapest on the normal scenario ($9,950 a year). Self-hosting costs the most at this volume because always-on GPUs set a floor, but that floor makes it the most predictable: its worst case is 1.2× normal, against 9.1× for the large-model API.</p></div>
-        <div><h4>How I tested it</h4><p>14 unit tests on the cost engine: API and cached pricing, the GPU floor versus token-driven scaling, ramp-up, growth, the worst-case cap, and blank or negative inputs.</p></div>
+          <li>Generic inputs only: no vendor names and no hard-coded prices</li>
+          <li>Break-even is stated as adoption, the number a sponsor can actually drive</li></ul></div>
+        <div><h4>What the sample shows</h4><p>The small-model API is cheapest on the normal scenario ($9,950 a year). Self-hosting costs the most at this volume because always-on GPUs set a floor, but that floor makes it the most predictable: its worst case is 1.2× normal, against 9.1× for the large-model API.</p><p style="margin-top:8px">In the sample business case (5,000 employees, one hour a week saved), the large-model API returns 243% in year 1 and pays back in month 4. The model bill is only 14% of year-1 cost; implementation and operations are the rest. If the bill hits its worst-case ceiling, ROI falls to 76%.</p></div>
+        <div><h4>How I tested it</h4><p>21 unit tests on the engine: API and cached pricing, the GPU floor versus token-driven scaling, ramp-up, growth, the worst-case cap, hours-saved value, payback, break-even adoption, and blank or negative inputs.</p></div>
       </div>
       <div class="btns" style="margin-top:24px">
         <a class="btn primary" href="https://lakshmiprasanna93.github.io/#ai-run-calculator">See it on my portfolio</a>
@@ -190,6 +225,20 @@
         { name: 'Hosted API · small model', host: 'api', where: 'Public cloud · US region', uplift: 0, pin: 0.25, pout: 1.25, pcache: 0.03, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: fixed(), vark: 0.4 },
         { name: 'Self-hosted · open model', host: 'gpu', where: 'Private cloud · India region', uplift: 0, pin: 3, pout: 15, pcache: 0.3, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: [...fixed(), { n: 'MLOps and on-call', v: 600 }], vark: 0.4 },
       ],
+      // Business case: a hypothetical enterprise rolling the feature out to its own employees.
+      roi: {
+        staff: 5000, act0: 20, act1: 60, ramp: 6, hours: 1, rate: 45, real: 40,
+        impl: [
+          { n: 'Integration, SSO and data access', v: 140000 },
+          { n: 'Security, legal and compliance review', v: 40000 },
+          { n: 'Training and change management', v: 70000 },
+        ],
+        ops: [
+          { n: 'Product and engineering support', v: 15000 },
+          { n: 'Enablement and admin', v: 6000 },
+          { n: 'Governance, evals and audits', v: 4000 },
+        ],
+      },
     };
   }
 
@@ -256,7 +305,74 @@
     });
   }
 
-  const api = { MONTHS, HOURS_PER_MONTH, SCENARIOS, defaults, requests, modelCost, project, summarise, compare };
+  // ---- Business case (ROI) ----
+  // The workload becomes the enterprise's employees: no headcount growth, and the active share follows the adoption ramp.
+  // Value = active users × hours saved per week × weeks per month × loaded hourly cost × share of saved time that turns into value.
+  // Conservative scales value by its usage multiplier (lighter use saves fewer hours). Worst case raises the run bill to its
+  // ceiling but keeps normal value, so it reads as "what if the bill hits the cap and nobody gets more out of it".
+  const sumv = a => (a || []).reduce((t, x) => t + nz(x.v), 0);
+
+  function roiState(state, adoption) {
+    const r = state.roi, a = adoption == null ? null : Math.min(1, Math.max(0, adoption)) * 100;
+    return Object.assign({}, state, {
+      workload: Object.assign({}, state.workload, {
+        users: nz(r.staff), growth: 0,
+        act0: a == null ? nz(r.act0) : a, act1: a == null ? nz(r.act1) : a, ramp: a == null ? nz(r.ramp) : 0,
+      }),
+    });
+  }
+
+  function roiProject(state, setup, key, adoption) {
+    const st = roiState(state, adoption), r = state.roi, w = st.workload;
+    const runRows = project(st, setup, key);
+    const vkey = key === 'w' ? 'n' : key;
+    const m = state.scenarios[vkey];
+    const weeks = nz(w.days) / 5;
+    const perUser = nz(r.hours) * weeks * nz(r.rate) * (Math.min(100, nz(r.real)) / 100) * (vkey === 'c' ? nz(m.u) : 1);
+    const impl = sumv(r.impl), ops = sumv(r.ops);
+    let cum = 0;
+    return runRows.map((x, i) => {
+      const ramp = nz(w.ramp);
+      const share = (nz(w.act0) + (nz(w.act1) - nz(w.act0)) * Math.min(1, ramp > 0 ? i / ramp : 1)) / 100;
+      const active = nz(w.users) * share;
+      const value = active * perUser;
+      const imp = i === 0 ? impl : 0;
+      const cost = imp + ops + x.total;
+      cum += value - cost;
+      return { active, hours: active * nz(r.hours) * weeks, value, impl: imp, ops, run: x.total, cost, net: value - cost, cum };
+    });
+  }
+
+  function roiSummary(rows) {
+    const sum = f => rows.reduce((a, r) => a + r[f], 0);
+    const value = sum('value'), cost = sum('cost'), last = rows[rows.length - 1];
+    const pb = rows.findIndex(r => r.cum >= 0);
+    const ongoing = last.ops + last.run;
+    return {
+      value, cost, net: value - cost,
+      roi: cost ? (value - cost) / cost : 0,
+      impl: sum('impl'), ops: sum('ops'), run: sum('run'), hours: sum('hours'),
+      payback: pb < 0 ? null : pb + 1,
+      // Year 2 at the month-12 run rate: no implementation cost, adoption at its steady level.
+      runRateRoi: ongoing ? (last.value - ongoing) / ongoing : 0,
+    };
+  }
+
+  // Lowest flat adoption (share of employees active every month) at which 12-month value covers 12-month cost.
+  // withImpl = false gives the ongoing break-even, which ignores the one-time implementation cost. Null if even 100% falls short.
+  function breakEven(state, setup, key, withImpl = true) {
+    const gap = a => {
+      const s = roiSummary(roiProject(state, setup, key, a));
+      return s.value - (withImpl ? s.cost : s.cost - s.impl);
+    };
+    if (gap(1) < 0) return null;
+    if (gap(0) >= 0) return 0;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (gap(mid) >= 0) hi = mid; else lo = mid; }
+    return hi;
+  }
+
+  const api = { MONTHS, HOURS_PER_MONTH, SCENARIOS, defaults, requests, modelCost, project, summarise, compare, roiProject, roiSummary, breakEven };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AIRun = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -279,11 +395,11 @@
   const cur = () => S.setups[S.sel];
   const ref = p => {
     const a = p.split('.'), head = a.shift();
-    let o = head === 's' ? cur() : head === 'w' ? S.workload : S.scenarios;
+    let o = head === 's' ? cur() : head === 'w' ? S.workload : head === 'r' ? S.roi : S.scenarios;
     for (let i = 0; i < a.length - 1; i++) o = o[a[i]];
     return [o, a[a.length - 1]];
   };
-  const usd = (v, dp = 0) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const usd = (v, dp = 0) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const kfmt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + 'K' : '$' + Math.round(v));
   const num = v => Math.round(v).toLocaleString('en-US');
   const mlabel = i => { const [y, m] = S.start.split('-').map(Number); const t = new Date(y, m - 1 + i, 1); return MON[t.getMonth()] + ' ' + String(t.getFullYear()).slice(2); };
@@ -337,6 +453,52 @@
         : `<td><span class="arc-in"><input type="number" inputmode="decimal" step="0.05" min="0" aria-label="${l}, ${name}" data-p="sc.${key}.${k}" value="${esc(S.scenarios[key][k])}"><em>×</em></span></td>`).join('')}</tr>`).join('') + '</tbody>';
   }
 
+  const items = (list, key, add, label) => list.map((x, i) => `<div class="arc-fx"><span class="arc-in"><input type="text" aria-label="${label} item name" data-t="r.${key}.${i}.n" value="${esc(x.n)}"></span><span class="arc-in"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(x.n)}, cost" data-p="r.${key}.${i}.v" value="${esc(x.v)}"><em>${key === 'impl' ? '$ once' : '$ / mo'}</em></span><button type="button" class="arc-link" data-a="rmroi" data-k="${key}" data-i="${i}" aria-label="Remove ${esc(x.n)}">Remove</button></div>`).join('') +
+    `<button type="button" class="arc-link" data-a="addroi" data-k="${key}">+ Add ${add}</button>`;
+  function renderRoiInputs() {
+    $('#arc-roi-in').innerHTML = [
+      fld('Eligible employees', 'r.staff', 'people'), fld('Hours saved per active user', 'r.hours', 'hrs / week'),
+      fld('Adoption at launch', 'r.act0', '%', 'share of employees active'), fld('Target adoption', 'r.act1', '%'),
+      fld('Months to target adoption', 'r.ramp', 'months'), fld('Loaded cost per hour', 'r.rate', '$ / hr', 'salary, benefits, overhead'),
+      fld('Time that becomes value', 'r.real', '%', 'not every saved hour is reused'),
+    ].join('');
+    $('#arc-roi-cost').innerHTML = '<p class="arc-sub" style="margin-top:0">Implementation, one-time</p>' + items(S.roi.impl, 'impl', 'one-time cost', 'Implementation') +
+      '<p class="arc-sub">Operations, every month</p>' + items(S.roi.ops, 'ops', 'monthly cost', 'Operations') +
+      '<p class="arc-hint" style="margin-top:8px">The AI run cost (model and infrastructure) comes from the selected setup and is added on top.</p>';
+  }
+
+  const pct = v => (v == null ? 'Above 100%' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%');
+  const roiTxt = v => (v >= 0 ? '' : '−') + Math.round(Math.abs(v) * 100).toLocaleString('en-US') + '%';
+  const pbTxt = m => (m == null ? 'Not in 12 months' : 'Month ' + m);
+  function calcRoi() {
+    const s = cur(), rows = E.roiProject(S, s, 'n'), t = E.roiSummary(rows);
+    const be = E.breakEven(S, s, 'n'), beOn = E.breakEven(S, s, 'n', false);
+    const w = E.roiSummary(E.roiProject(S, s, 'w'));
+    $('#arc-roi-kpi').innerHTML = [
+      ['arc-hero', 'Year-1 ROI · normal', roiTxt(t.roi), `${usd(t.net)} net on ${usd(t.cost)} spent<br>Year 2 at the month-12 run rate: ${roiTxt(t.runRateRoi)}`],
+      ['', 'Payback', pbTxt(t.payback), 'when cumulative value first covers cumulative cost, implementation included'],
+      ['', 'Break-even adoption', pct(be), `share of employees who must be active all year to cover year-1 cost<br>${pct(beOn)} once implementation is paid off`],
+      ['', 'Hours saved · 12 months', num(t.hours), `${usd(t.value)} of value at ${S.roi.real}% realisation`],
+    ].map(([c, l, b, sm]) => `<div class="arc-kpi ${c}"><span>${l}</span><b${b.startsWith('−') ? ' class="arc-neg"' : ''}>${b}</b><small>${sm}</small></div>`).join('');
+    const target = Math.min(100, Math.max(S.roi.act0, S.roi.act1)) / 100;
+    $('#arc-roi-note').textContent = (be == null
+      ? `With these inputs ${s.name} doesn't pay back in year 1 even if every employee uses it.`
+      : `${s.name} breaks even in year 1 if ${pct(be)} of employees use it, against a target of ${pct(target)}${be <= target ? '' : ', so year 1 does not pay back at the target'}.`) +
+      ` AI run cost is ${Math.round((t.run / Math.max(1, t.cost)) * 100)}% of year-1 cost. If the run bill hits its worst-case ceiling, year-1 ROI is ${roiTxt(w.roi)}.`;
+    const bars = [['Value created', t.value, 'var(--arc-c)'], ['Implementation', t.impl, 'var(--muted)'], ['Operations', t.ops, 'var(--muted)'], ['AI run cost', t.run, 'var(--arc-n)']];
+    const bm = Math.max(1, ...bars.map(b => b[1]));
+    $('#arc-roi-bars').innerHTML = '<p class="arc-sub" style="margin:14px 0 2px">12 months, normal scenario</p>' + bars.map(([l, v, c]) => `<div class="arc-bar" style="--c:${c}"><span>${l}</span><i style="width:${((v / bm) * 100).toFixed(1)}%"></i><b>${kfmt(v)}</b></div>`).join('');
+
+    $('#arc-roi-cmp').innerHTML = `<thead><tr><th>Setup</th><th>AI run cost, normal</th><th>Total cost, normal</th>${E.SCENARIOS.map(x => `<th>ROI · ${x.name}</th>`).join('')}<th>Payback</th><th>Break-even adoption</th></tr></thead><tbody>` +
+      S.setups.map(su => {
+        const o = {}; E.SCENARIOS.forEach(({ key }) => (o[key] = E.roiSummary(E.roiProject(S, su, key))));
+        return `<tr><td><b>${esc(su.name)}</b></td><td class="arc-num">${usd(o.n.run)}</td><td class="arc-num">${usd(o.n.cost)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num${o[key].roi < 0 ? ' arc-neg' : ''}">${key === 'n' ? '<b>' + roiTxt(o[key].roi) + '</b>' : roiTxt(o[key].roi)}</td>`).join('')}<td class="arc-num">${pbTxt(o.n.payback)}</td><td class="arc-num">${pct(E.breakEven(S, su, 'n'))}</td></tr>`;
+      }).join('') + '</tbody>';
+    $('#arc-roi-mt').innerHTML = `<thead><tr><th>Month</th><th>Active users</th><th>Value</th><th>Implementation</th><th>Operations</th><th>AI run cost</th><th>Net</th><th>Cumulative</th></tr></thead><tbody>` +
+      rows.map((x, i) => `<tr><td>${mlabel(i)}</td><td class="arc-num">${num(x.active)}</td><td class="arc-num">${usd(x.value)}</td><td class="arc-num">${usd(x.impl)}</td><td class="arc-num">${usd(x.ops)}</td><td class="arc-num">${usd(x.run)}</td><td class="arc-num${x.net < 0 ? ' arc-neg' : ''}">${usd(x.net)}</td><td class="arc-num${x.cum < 0 ? ' arc-neg' : ''}">${usd(x.cum)}</td></tr>`).join('') +
+      `<tr class="arc-tot"><td>12 months</td><td></td><td class="arc-num">${usd(t.value)}</td><td class="arc-num">${usd(t.impl)}</td><td class="arc-num">${usd(t.ops)}</td><td class="arc-num">${usd(t.run)}</td><td class="arc-num">${usd(t.net)}</td><td></td></tr></tbody>`;
+  }
+
   let R = null, geo = null;
   function calc() {
     const s = cur();
@@ -363,6 +525,7 @@
     $('#arc-mt').innerHTML = `<thead><tr><th>Month</th><th>Requests, normal</th>${E.SCENARIOS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>` +
       R.n.map((x, i) => `<tr><td>${mlabel(i)}</td><td class="arc-num">${num(x.req)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(R[key][i].total)}</td>`).join('')}</tr>`).join('') +
       `<tr class="arc-tot"><td>12 months</td><td class="arc-num">${num(R.n.reduce((a, x) => a + x.req, 0))}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(E.summarise(R[key]).year)}</td>`).join('')}</tr></tbody>`;
+    calcRoi();
     draw();
   }
 
@@ -422,7 +585,9 @@
     else if (a === 'rm') { S.setups.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); }
     else if (a === 'addfix') cur().fixed.push({ n: 'New item', v: 0 });
     else if (a === 'rmfix') cur().fixed.splice(i, 1);
-    else if (a === 'reset') { S = Object.assign(E.defaults(), { start: startDefault, sel: 0 }); renderWorkload(); renderScenarios(); }
+    else if (a === 'addroi') { S.roi[b.dataset.k].push({ n: 'New item', v: 0 }); renderRoiInputs(); }
+    else if (a === 'rmroi') { S.roi[b.dataset.k].splice(i, 1); renderRoiInputs(); }
+    else if (a === 'reset') { S = Object.assign(E.defaults(), { start: startDefault, sel: 0 }); renderWorkload(); renderScenarios(); renderRoiInputs(); }
     else if (a === 'copy') {
       const rows = [['Setup', 'Hosting', 'Where', 'Scenario', 'Month', 'Requests', 'Model cost (USD)', 'Infrastructure (USD)', 'Total (USD)']];
       S.setups.forEach(su => E.SCENARIOS.forEach(({ key, name }) => E.project(S, su, key).forEach((x, j) =>
@@ -434,7 +599,7 @@
     renderTabs(); renderSetup(); calc();
   });
 
-  renderWorkload(); renderTabs(); renderSetup(); renderScenarios(); calc();
+  renderWorkload(); renderTabs(); renderSetup(); renderScenarios(); renderRoiInputs(); calc();
 })();
 </script>
 </body>
