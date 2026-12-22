@@ -15,11 +15,11 @@
   const cur = () => S.setups[S.sel];
   const ref = p => {
     const a = p.split('.'), head = a.shift();
-    let o = head === 's' ? cur() : head === 'w' ? S.workload : S.scenarios;
+    let o = head === 's' ? cur() : head === 'w' ? S.workload : head === 'r' ? S.roi : S.scenarios;
     for (let i = 0; i < a.length - 1; i++) o = o[a[i]];
     return [o, a[a.length - 1]];
   };
-  const usd = (v, dp = 0) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const usd = (v, dp = 0) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
   const kfmt = v => (v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + 'K' : '$' + Math.round(v));
   const num = v => Math.round(v).toLocaleString('en-US');
   const mlabel = i => { const [y, m] = S.start.split('-').map(Number); const t = new Date(y, m - 1 + i, 1); return MON[t.getMonth()] + ' ' + String(t.getFullYear()).slice(2); };
@@ -73,6 +73,52 @@
         : `<td><span class="arc-in"><input type="number" inputmode="decimal" step="0.05" min="0" aria-label="${l}, ${name}" data-p="sc.${key}.${k}" value="${esc(S.scenarios[key][k])}"><em>×</em></span></td>`).join('')}</tr>`).join('') + '</tbody>';
   }
 
+  const items = (list, key, add, label) => list.map((x, i) => `<div class="arc-fx"><span class="arc-in"><input type="text" aria-label="${label} item name" data-t="r.${key}.${i}.n" value="${esc(x.n)}"></span><span class="arc-in"><input type="number" inputmode="decimal" min="0" step="any" aria-label="${esc(x.n)}, cost" data-p="r.${key}.${i}.v" value="${esc(x.v)}"><em>${key === 'impl' ? '$ once' : '$ / mo'}</em></span><button type="button" class="arc-link" data-a="rmroi" data-k="${key}" data-i="${i}" aria-label="Remove ${esc(x.n)}">Remove</button></div>`).join('') +
+    `<button type="button" class="arc-link" data-a="addroi" data-k="${key}">+ Add ${add}</button>`;
+  function renderRoiInputs() {
+    $('#arc-roi-in').innerHTML = [
+      fld('Eligible employees', 'r.staff', 'people'), fld('Hours saved per active user', 'r.hours', 'hrs / week'),
+      fld('Adoption at launch', 'r.act0', '%', 'share of employees active'), fld('Target adoption', 'r.act1', '%'),
+      fld('Months to target adoption', 'r.ramp', 'months'), fld('Loaded cost per hour', 'r.rate', '$ / hr', 'salary, benefits, overhead'),
+      fld('Time that becomes value', 'r.real', '%', 'not every saved hour is reused'),
+    ].join('');
+    $('#arc-roi-cost').innerHTML = '<p class="arc-sub" style="margin-top:0">Implementation, one-time</p>' + items(S.roi.impl, 'impl', 'one-time cost', 'Implementation') +
+      '<p class="arc-sub">Operations, every month</p>' + items(S.roi.ops, 'ops', 'monthly cost', 'Operations') +
+      '<p class="arc-hint" style="margin-top:8px">The AI run cost (model and infrastructure) comes from the selected setup and is added on top.</p>';
+  }
+
+  const pct = v => (v == null ? 'Above 100%' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%');
+  const roiTxt = v => (v >= 0 ? '' : '−') + Math.round(Math.abs(v) * 100).toLocaleString('en-US') + '%';
+  const pbTxt = m => (m == null ? 'Not in 12 months' : 'Month ' + m);
+  function calcRoi() {
+    const s = cur(), rows = E.roiProject(S, s, 'n'), t = E.roiSummary(rows);
+    const be = E.breakEven(S, s, 'n'), beOn = E.breakEven(S, s, 'n', false);
+    const w = E.roiSummary(E.roiProject(S, s, 'w'));
+    $('#arc-roi-kpi').innerHTML = [
+      ['arc-hero', 'Year-1 ROI · normal', roiTxt(t.roi), `${usd(t.net)} net on ${usd(t.cost)} spent<br>Year 2 at the month-12 run rate: ${roiTxt(t.runRateRoi)}`],
+      ['', 'Payback', pbTxt(t.payback), 'when cumulative value first covers cumulative cost, implementation included'],
+      ['', 'Break-even adoption', pct(be), `share of employees who must be active all year to cover year-1 cost<br>${pct(beOn)} once implementation is paid off`],
+      ['', 'Hours saved · 12 months', num(t.hours), `${usd(t.value)} of value at ${S.roi.real}% realisation`],
+    ].map(([c, l, b, sm]) => `<div class="arc-kpi ${c}"><span>${l}</span><b${b.startsWith('−') ? ' class="arc-neg"' : ''}>${b}</b><small>${sm}</small></div>`).join('');
+    const target = Math.min(100, Math.max(S.roi.act0, S.roi.act1)) / 100;
+    $('#arc-roi-note').textContent = (be == null
+      ? `With these inputs ${s.name} doesn't pay back in year 1 even if every employee uses it.`
+      : `${s.name} breaks even in year 1 if ${pct(be)} of employees use it, against a target of ${pct(target)}${be <= target ? '' : ', so year 1 does not pay back at the target'}.`) +
+      ` AI run cost is ${Math.round((t.run / Math.max(1, t.cost)) * 100)}% of year-1 cost. If the run bill hits its worst-case ceiling, year-1 ROI is ${roiTxt(w.roi)}.`;
+    const bars = [['Value created', t.value, 'var(--arc-c)'], ['Implementation', t.impl, 'var(--muted)'], ['Operations', t.ops, 'var(--muted)'], ['AI run cost', t.run, 'var(--arc-n)']];
+    const bm = Math.max(1, ...bars.map(b => b[1]));
+    $('#arc-roi-bars').innerHTML = '<p class="arc-sub" style="margin:14px 0 2px">12 months, normal scenario</p>' + bars.map(([l, v, c]) => `<div class="arc-bar" style="--c:${c}"><span>${l}</span><i style="width:${((v / bm) * 100).toFixed(1)}%"></i><b>${kfmt(v)}</b></div>`).join('');
+
+    $('#arc-roi-cmp').innerHTML = `<thead><tr><th>Setup</th><th>AI run cost, normal</th><th>Total cost, normal</th>${E.SCENARIOS.map(x => `<th>ROI · ${x.name}</th>`).join('')}<th>Payback</th><th>Break-even adoption</th></tr></thead><tbody>` +
+      S.setups.map(su => {
+        const o = {}; E.SCENARIOS.forEach(({ key }) => (o[key] = E.roiSummary(E.roiProject(S, su, key))));
+        return `<tr><td><b>${esc(su.name)}</b></td><td class="arc-num">${usd(o.n.run)}</td><td class="arc-num">${usd(o.n.cost)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num${o[key].roi < 0 ? ' arc-neg' : ''}">${key === 'n' ? '<b>' + roiTxt(o[key].roi) + '</b>' : roiTxt(o[key].roi)}</td>`).join('')}<td class="arc-num">${pbTxt(o.n.payback)}</td><td class="arc-num">${pct(E.breakEven(S, su, 'n'))}</td></tr>`;
+      }).join('') + '</tbody>';
+    $('#arc-roi-mt').innerHTML = `<thead><tr><th>Month</th><th>Active users</th><th>Value</th><th>Implementation</th><th>Operations</th><th>AI run cost</th><th>Net</th><th>Cumulative</th></tr></thead><tbody>` +
+      rows.map((x, i) => `<tr><td>${mlabel(i)}</td><td class="arc-num">${num(x.active)}</td><td class="arc-num">${usd(x.value)}</td><td class="arc-num">${usd(x.impl)}</td><td class="arc-num">${usd(x.ops)}</td><td class="arc-num">${usd(x.run)}</td><td class="arc-num${x.net < 0 ? ' arc-neg' : ''}">${usd(x.net)}</td><td class="arc-num${x.cum < 0 ? ' arc-neg' : ''}">${usd(x.cum)}</td></tr>`).join('') +
+      `<tr class="arc-tot"><td>12 months</td><td></td><td class="arc-num">${usd(t.value)}</td><td class="arc-num">${usd(t.impl)}</td><td class="arc-num">${usd(t.ops)}</td><td class="arc-num">${usd(t.run)}</td><td class="arc-num">${usd(t.net)}</td><td></td></tr></tbody>`;
+  }
+
   let R = null, geo = null;
   function calc() {
     const s = cur();
@@ -99,6 +145,7 @@
     $('#arc-mt').innerHTML = `<thead><tr><th>Month</th><th>Requests, normal</th>${E.SCENARIOS.map(x => `<th>${x.name}</th>`).join('')}</tr></thead><tbody>` +
       R.n.map((x, i) => `<tr><td>${mlabel(i)}</td><td class="arc-num">${num(x.req)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(R[key][i].total)}</td>`).join('')}</tr>`).join('') +
       `<tr class="arc-tot"><td>12 months</td><td class="arc-num">${num(R.n.reduce((a, x) => a + x.req, 0))}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num">${usd(E.summarise(R[key]).year)}</td>`).join('')}</tr></tbody>`;
+    calcRoi();
     draw();
   }
 
@@ -158,7 +205,9 @@
     else if (a === 'rm') { S.setups.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); }
     else if (a === 'addfix') cur().fixed.push({ n: 'New item', v: 0 });
     else if (a === 'rmfix') cur().fixed.splice(i, 1);
-    else if (a === 'reset') { S = Object.assign(E.defaults(), { start: startDefault, sel: 0 }); renderWorkload(); renderScenarios(); }
+    else if (a === 'addroi') { S.roi[b.dataset.k].push({ n: 'New item', v: 0 }); renderRoiInputs(); }
+    else if (a === 'rmroi') { S.roi[b.dataset.k].splice(i, 1); renderRoiInputs(); }
+    else if (a === 'reset') { S = Object.assign(E.defaults(), { start: startDefault, sel: 0 }); renderWorkload(); renderScenarios(); renderRoiInputs(); }
     else if (a === 'copy') {
       const rows = [['Setup', 'Hosting', 'Where', 'Scenario', 'Month', 'Requests', 'Model cost (USD)', 'Infrastructure (USD)', 'Total (USD)']];
       S.setups.forEach(su => E.SCENARIOS.forEach(({ key, name }) => E.project(S, su, key).forEach((x, j) =>
@@ -170,5 +219,5 @@
     renderTabs(); renderSetup(); calc();
   });
 
-  renderWorkload(); renderTabs(); renderSetup(); renderScenarios(); calc();
+  renderWorkload(); renderTabs(); renderSetup(); renderScenarios(); renderRoiInputs(); calc();
 })();

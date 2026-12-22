@@ -31,6 +31,20 @@
         { name: 'Hosted API · small model', host: 'api', where: 'Public cloud · US region', uplift: 0, pin: 0.25, pout: 1.25, pcache: 0.03, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: fixed(), vark: 0.4 },
         { name: 'Self-hosted · open model', host: 'gpu', where: 'Private cloud · India region', uplift: 0, pin: 3, pout: 15, pcache: 0.3, hit: 40, disc: 0, gpu: 4, tps: 2500, ming: 2, util: 60, fixed: [...fixed(), { n: 'MLOps and on-call', v: 600 }], vark: 0.4 },
       ],
+      // Business case: a hypothetical enterprise rolling the feature out to its own employees.
+      roi: {
+        staff: 5000, act0: 20, act1: 60, ramp: 6, hours: 1, rate: 45, real: 40,
+        impl: [
+          { n: 'Integration, SSO and data access', v: 140000 },
+          { n: 'Security, legal and compliance review', v: 40000 },
+          { n: 'Training and change management', v: 70000 },
+        ],
+        ops: [
+          { n: 'Product and engineering support', v: 15000 },
+          { n: 'Enablement and admin', v: 6000 },
+          { n: 'Governance, evals and audits', v: 4000 },
+        ],
+      },
     };
   }
 
@@ -97,7 +111,74 @@
     });
   }
 
-  const api = { MONTHS, HOURS_PER_MONTH, SCENARIOS, defaults, requests, modelCost, project, summarise, compare };
+  // ---- Business case (ROI) ----
+  // The workload becomes the enterprise's employees: no headcount growth, and the active share follows the adoption ramp.
+  // Value = active users × hours saved per week × weeks per month × loaded hourly cost × share of saved time that turns into value.
+  // Conservative scales value by its usage multiplier (lighter use saves fewer hours). Worst case raises the run bill to its
+  // ceiling but keeps normal value, so it reads as "what if the bill hits the cap and nobody gets more out of it".
+  const sumv = a => (a || []).reduce((t, x) => t + nz(x.v), 0);
+
+  function roiState(state, adoption) {
+    const r = state.roi, a = adoption == null ? null : Math.min(1, Math.max(0, adoption)) * 100;
+    return Object.assign({}, state, {
+      workload: Object.assign({}, state.workload, {
+        users: nz(r.staff), growth: 0,
+        act0: a == null ? nz(r.act0) : a, act1: a == null ? nz(r.act1) : a, ramp: a == null ? nz(r.ramp) : 0,
+      }),
+    });
+  }
+
+  function roiProject(state, setup, key, adoption) {
+    const st = roiState(state, adoption), r = state.roi, w = st.workload;
+    const runRows = project(st, setup, key);
+    const vkey = key === 'w' ? 'n' : key;
+    const m = state.scenarios[vkey];
+    const weeks = nz(w.days) / 5;
+    const perUser = nz(r.hours) * weeks * nz(r.rate) * (Math.min(100, nz(r.real)) / 100) * (vkey === 'c' ? nz(m.u) : 1);
+    const impl = sumv(r.impl), ops = sumv(r.ops);
+    let cum = 0;
+    return runRows.map((x, i) => {
+      const ramp = nz(w.ramp);
+      const share = (nz(w.act0) + (nz(w.act1) - nz(w.act0)) * Math.min(1, ramp > 0 ? i / ramp : 1)) / 100;
+      const active = nz(w.users) * share;
+      const value = active * perUser;
+      const imp = i === 0 ? impl : 0;
+      const cost = imp + ops + x.total;
+      cum += value - cost;
+      return { active, hours: active * nz(r.hours) * weeks, value, impl: imp, ops, run: x.total, cost, net: value - cost, cum };
+    });
+  }
+
+  function roiSummary(rows) {
+    const sum = f => rows.reduce((a, r) => a + r[f], 0);
+    const value = sum('value'), cost = sum('cost'), last = rows[rows.length - 1];
+    const pb = rows.findIndex(r => r.cum >= 0);
+    const ongoing = last.ops + last.run;
+    return {
+      value, cost, net: value - cost,
+      roi: cost ? (value - cost) / cost : 0,
+      impl: sum('impl'), ops: sum('ops'), run: sum('run'), hours: sum('hours'),
+      payback: pb < 0 ? null : pb + 1,
+      // Year 2 at the month-12 run rate: no implementation cost, adoption at its steady level.
+      runRateRoi: ongoing ? (last.value - ongoing) / ongoing : 0,
+    };
+  }
+
+  // Lowest flat adoption (share of employees active every month) at which 12-month value covers 12-month cost.
+  // withImpl = false gives the ongoing break-even, which ignores the one-time implementation cost. Null if even 100% falls short.
+  function breakEven(state, setup, key, withImpl = true) {
+    const gap = a => {
+      const s = roiSummary(roiProject(state, setup, key, a));
+      return s.value - (withImpl ? s.cost : s.cost - s.impl);
+    };
+    if (gap(1) < 0) return null;
+    if (gap(0) >= 0) return 0;
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (gap(mid) >= 0) hi = mid; else lo = mid; }
+    return hi;
+  }
+
+  const api = { MONTHS, HOURS_PER_MONTH, SCENARIOS, defaults, requests, modelCost, project, summarise, compare, roiProject, roiSummary, breakEven };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AIRun = api;
 })(typeof window !== 'undefined' ? window : globalThis);

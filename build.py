@@ -16,11 +16,14 @@ SRC = ROOT / "src"
 
 def sample_figures():
     js = (
-        "const E=require('./src/engine.js');const a=E.compare(E.defaults());"
+        "const E=require('./src/engine.js');const d=E.defaults();const a=E.compare(d);"
+        "const r={n:E.roiSummary(E.roiProject(d,d.setups[0],'n')),w:E.roiSummary(E.roiProject(d,d.setups[0],'w'))};"
         "const usd=x=>'$'+Math.round(x).toLocaleString('en-US');"
         "console.log(JSON.stringify({small_n:usd(a[1].n.year),"
         "large_ratio:(a[0].w.year/a[0].n.year).toFixed(1),"
-        "self_ratio:(a[2].w.year/a[2].n.year).toFixed(1)}))"
+        "self_ratio:(a[2].w.year/a[2].n.year).toFixed(1),"
+        "roi_n:Math.round(r.n.roi*100)+'%',roi_w:Math.round(r.w.roi*100)+'%',payback:String(r.n.payback),"
+        "breakeven:(E.breakEven(d,d.setups[0],'n')*100).toFixed(0)+'%',run_share:Math.round(r.n.run/r.n.cost*100)+'%'}))"
     )
     return json.loads(subprocess.check_output(["node", "-e", js], cwd=ROOT))
 
