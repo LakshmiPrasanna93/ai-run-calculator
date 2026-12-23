@@ -65,6 +65,22 @@ The sample business case is a company of 5,000 employees, adoption rising from 2
 
 Two things stand out. The model bill is a small part of the business case, 14% of year-1 cost even for the large model, so implementation, operations and adoption decide whether the feature pays back. And the setup choice matters most in the worst case: if the large-model bill hits its ceiling, year-1 ROI falls from 243% to 76%, while the self-hosted setup barely moves.
 
+### Sensitivity: what if the time saved is overstated?
+
+Hours saved is the input that moves ROI most, and in pilots it's usually self-reported. So I halved it: same 5,000-employee rollout on the large-model API, with 30 minutes saved per active employee per week instead of one hour. Nothing else changes.
+
+| Year 1 | 1 hour saved a week | 30 minutes saved a week |
+|---|---:|---:|
+| ROI, normal | 243% | 71% |
+| ROI, worst-case run bill | 76% | −12% |
+| Payback, normal | Month 4 | Month 7 |
+| Payback, worst-case run bill | Month 6 | Not within 12 months |
+| Break-even adoption | 13% | 27% |
+
+Halving the time saved halves the value, from $2.19M to $1.10M, while cost stays at $640K, so ROI falls by more than two-thirds. Put that together with a run bill at its ceiling ($1.25M) and a business case that looked comfortably profitable loses money in year 1. The adoption needed to break even roughly doubles, from about 1 employee in 8 to more than 1 in 4.
+
+The takeaway: a strong ROI can turn negative when the productivity assumption is optimistic and running costs climb at the same time. Before funding, I'd ask for measured time saved from a pilot rather than a survey estimate, and set a launch adoption target above the break-even level with room to spare.
+
 ### Tests
 
 All 21 engine tests pass. They cover API and cached pricing, discounts and regional uplift, the GPU floor at low volume and GPU scaling at high volume, ramp-up, compounding growth, the worst-case cap, the infrastructure maths, yearly totals, the order of the three scenarios, and inputs that are blank, negative or not numbers. Seven of them cover the business case: the value formula, how run cost flows in from the engine, ROI, payback, the year-2 run rate, break-even adoption, and how the scenarios change value and cost.
@@ -74,7 +90,7 @@ All 21 engine tests pass. They cover API and cached pricing, discounts and regio
 - **This is a prototype.** The sample prices and volumes are made up to show how it works. They are not quotes from any provider. All figures are in US dollars.
 - **It costs, it doesn't judge quality.** "Cheapest" is only useful if the cheaper model's answers are good enough, and the calculator can't tell you that yet.
 - **What it leaves out:** fine-tuning, and provider-specific charges for network egress or storage. If they matter for your estimate, add them as fixed monthly items. People costs go in the business case's implementation and operations items.
-- **Time saved is the only value counted.** Revenue gains, quality improvements and risk reduction are left out, which keeps the ROI cautious. Hours saved is also the input that moves ROI most, and it's usually self-reported in pilots, so test it by halving it.
+- **Time saved is the only value counted.** Revenue gains, quality improvements and risk reduction are left out, which keeps the ROI cautious. Hours saved is also the input that moves ROI most, and it's usually self-reported in pilots. The [sensitivity example](#sensitivity-what-if-the-time-saved-is-overstated) shows what halving it does.
 
 ## Next decision
 
