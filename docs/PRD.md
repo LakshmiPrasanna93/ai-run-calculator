@@ -86,7 +86,7 @@ Before an AI feature ships, product, engineering and finance need to agree what 
 | Business case: active users | employees × adoption share (ramping from launch to target) |
 | Business case: value | active users × hours saved per week × (working days ÷ 5) × loaded hourly cost × realisation; × usage multiplier in conservative |
 | Business case: cost | implementation (month 1) + monthly operations + AI run cost from the engine, with employees as users and no growth |
-| Year-1 ROI | (12-month value − 12-month cost) ÷ 12-month cost |
+| Year-1 productivity-value ROI | (12-month estimated value − 12-month cost) ÷ 12-month cost. Value is productivity, not cash savings |
 | Year-2 run-rate ROI | (month-12 value − month-12 operations and run cost) ÷ month-12 operations and run cost |
 | Payback | first month where cumulative value ≥ cumulative cost |
 | Break-even adoption | lowest flat adoption share at which 12-month value = 12-month cost, found by bisection |

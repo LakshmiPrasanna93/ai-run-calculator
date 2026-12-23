@@ -10,7 +10,7 @@ A small browser tool for estimating what an AI feature will cost to run over its
 
 ## Executive summary
 
-You describe the workload once: how many people will use it, how often, and how much text goes in and out of the model. Then you add up to three ways of running it, such as a hosted API priced per token or an open model on your own GPUs, and the calculator gives you a month-by-month bill under three scenarios: conservative, normal and worst case. A business-case view then sets that bill against the value of a hypothetical enterprise rollout: implementation and operating costs, employee hours saved, payback, break-even adoption and year-1 ROI.
+You describe the workload once: how many people will use it, how often, and how much text goes in and out of the model. Then you add up to three ways of running it, such as a hosted API priced per token or an open model on your own GPUs, and the calculator gives you a month-by-month bill under three scenarios: conservative, normal and worst case. A business-case view then sets that bill against the value of a hypothetical enterprise rollout: implementation and operating costs, employee hours saved, payback, break-even adoption and an estimated year-1 productivity-value ROI.
 
 On the sample workload, a small model through an API costs about $10,000 a year against $84,000 for self-hosting, while the large-model API's worst case is nine times its normal cost. A single "expected" number hides both of those. In the sample business case, the large-model API returns 243% in year 1, pays back in month 4 and breaks even once 13% of employees use it. The model bill is only 14% of year-1 cost.
 
@@ -57,13 +57,23 @@ The same floor also makes self-hosting the most predictable option: its worst ca
 
 The sample business case is a company of 5,000 employees, adoption rising from 20% to 60% over six months, one hour a week saved, a $45 loaded hourly cost and 40% of saved time turned into value. Implementation is $250,000 and operations $25,000 a month.
 
-| Setup | AI run cost, year 1 | Total cost, year 1 | ROI, normal | ROI, worst case | Payback | Break-even adoption |
+**What the ROI measures.** The business case separates three things that are easy to blur:
+
+| | What it is | In the sample, year 1 |
+|---|---|---:|
+| **Capacity released** | Employee hours freed up for other work | 121,800 hours |
+| **Economic value** | An estimate of what those hours are worth: hours × loaded hourly cost × the 40% that's realistically reused | $2.19M |
+| **Cash savings** | An actual drop in spending, such as fewer contractors, lower overtime or hiring avoided | Not modelled |
+
+The ROI here is an **estimated productivity-value ROI**: economic value against real costs. It isn't a promised financial return. Freed-up hours only become cash savings if the company changes how it spends, for example by not backfilling roles or by cutting outsourced work, and that's a decision for the business, not something the calculator can assume. The costs, on the other hand, are real cash. When I present this to finance, I show the value as capacity first and dollars second, and name the spending decision that would turn it into savings.
+
+| Setup | AI run cost, year 1 | Total cost, year 1 | Productivity-value ROI, normal | Productivity-value ROI, worst case | Payback | Break-even adoption |
 |---|---:|---:|---:|---:|---:|---:|
 | Hosted API, large model | $89,610 | $639,610 | 243% | 76% | Month 4 | 13% |
 | Hosted API, small model | $14,457 | $564,457 | 288% | 252% | Month 4 | 12% |
 | Self-hosted, open model | $84,858 | $634,858 | 245% | 204% | Month 4 | 14% |
 
-Two things stand out. The model bill is a small part of the business case, 14% of year-1 cost even for the large model, so implementation, operations and adoption decide whether the feature pays back. And the setup choice matters most in the worst case: if the large-model bill hits its ceiling, year-1 ROI falls from 243% to 76%, while the self-hosted setup barely moves.
+Two things stand out. The model bill is a small part of the business case, 14% of year-1 cost even for the large model, so implementation, operations and adoption decide whether the feature pays back. And the setup choice matters most in the worst case: if the large-model bill hits its ceiling, year-1 productivity-value ROI falls from 243% to 76%, while the self-hosted setup barely moves.
 
 ### Sensitivity: what if the time saved is overstated?
 
@@ -71,15 +81,15 @@ Hours saved is the input that moves ROI most, and in pilots it's usually self-re
 
 | Year 1 | 1 hour saved a week | 30 minutes saved a week |
 |---|---:|---:|
-| ROI, normal | 243% | 71% |
-| ROI, worst-case run bill | 76% | −12% |
+| Productivity-value ROI, normal | 243% | 71% |
+| Productivity-value ROI, worst-case run bill | 76% | −12% |
 | Payback, normal | Month 4 | Month 7 |
 | Payback, worst-case run bill | Month 6 | Not within 12 months |
 | Break-even adoption | 13% | 27% |
 
-Halving the time saved halves the value, from $2.19M to $1.10M, while cost stays at $640K, so ROI falls by more than two-thirds. Put that together with a run bill at its ceiling ($1.25M) and a business case that looked comfortably profitable loses money in year 1. The adoption needed to break even roughly doubles, from about 1 employee in 8 to more than 1 in 4.
+Halving the time saved halves the value, from $2.19M to $1.10M, while cost stays at $640K, so productivity-value ROI falls by more than two-thirds. Put that together with a run bill at its ceiling ($1.25M) and a business case that looked comfortably positive no longer covers its cost in year 1, even before asking how much of the value would ever show up as cash. The adoption needed to break even roughly doubles, from about 1 employee in 8 to more than 1 in 4.
 
-The takeaway: a strong ROI can turn negative when the productivity assumption is optimistic and running costs climb at the same time. Before funding, I'd ask for measured time saved from a pilot rather than a survey estimate, and set a launch adoption target above the break-even level with room to spare.
+The takeaway: a strong ROI estimate can turn negative when the productivity assumption is optimistic and running costs climb at the same time. Before funding, I'd ask for measured time saved from a pilot rather than a survey estimate, and set a launch adoption target above the break-even level with room to spare.
 
 ### Tests
 
@@ -90,7 +100,7 @@ All 21 engine tests pass. They cover API and cached pricing, discounts and regio
 - **This is a prototype.** The sample prices and volumes are made up to show how it works. They are not quotes from any provider. All figures are in US dollars.
 - **It costs, it doesn't judge quality.** "Cheapest" is only useful if the cheaper model's answers are good enough, and the calculator can't tell you that yet.
 - **What it leaves out:** fine-tuning, and provider-specific charges for network egress or storage. If they matter for your estimate, add them as fixed monthly items. People costs go in the business case's implementation and operations items.
-- **Time saved is the only value counted.** Revenue gains, quality improvements and risk reduction are left out, which keeps the ROI cautious. Hours saved is also the input that moves ROI most, and it's usually self-reported in pilots. The [sensitivity example](#sensitivity-what-if-the-time-saved-is-overstated) shows what halving it does.
+- **Time saved is the only value counted.** Revenue gains, quality improvements and risk reduction are left out, which keeps the ROI cautious. In the other direction, the value is productivity, not cash: see [What the ROI measures](#business-case). Hours saved is also the input that moves ROI most, and it's usually self-reported in pilots. The [sensitivity example](#sensitivity-what-if-the-time-saved-is-overstated) shows what halving it does.
 
 ## Next decision
 
@@ -152,7 +162,7 @@ For the business case:
 
 - **Value** = active users × hours saved per week × working weeks × loaded cost per hour × the share of saved time that becomes value
 - **Cost** = implementation in month 1, plus monthly operations, plus the AI run cost from the engine, with employees as users and no headcount growth
-- **Year-1 ROI** = (value − cost) ÷ cost over the 12 modelled months. A second figure shows year 2 at the month-12 run rate, once implementation is paid and adoption is steady.
+- **Year-1 productivity-value ROI** = (estimated economic value − cost) ÷ cost over the 12 modelled months. Cash savings aren't modelled. A second figure shows year 2 at the month-12 run rate, once implementation is paid and adoption is steady.
 - **Payback** is the first month in which cumulative value covers cumulative cost.
 - **Break-even adoption** is the share of employees who must be active every month for year-1 value to cover year-1 cost. A second figure leaves out implementation, for the ongoing case.
 - Conservative scales value by its usage multiplier, since lighter use saves fewer hours. Worst case raises the run bill to its ceiling and keeps normal value.
