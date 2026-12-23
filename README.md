@@ -2,7 +2,7 @@
 
 A small browser tool for estimating what an AI feature will cost to run over its first year, and whether it pays back.
 
-[Try it on my portfolio](https://lakshmiprasanna93.github.io/#ai-run-calculator) · [Read the PRD](docs/PRD.md)
+[Try it on my portfolio](https://lakshmiprasanna93.github.io/ai-run-calculator/) · [Read the PRD](docs/PRD.md)
 
 ## Contents
 
