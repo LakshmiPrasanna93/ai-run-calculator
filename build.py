@@ -77,7 +77,7 @@ BASE_CSS = """  :root{
 
 def standalone(section, css, script):
     section = section.replace('<a class="btn primary" href="https://github.com/LakshmiPrasanna93/ai-run-calculator">View the repo</a>',
-                              '<a class="btn primary" href="https://lakshmiprasanna93.github.io/#ai-run-calculator">See it on my portfolio</a>')
+                              '<a class="btn primary" href="https://lakshmiprasanna93.github.io/ai-run-calculator/">See it on my portfolio</a>')
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>

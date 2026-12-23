@@ -95,21 +95,21 @@
     const be = E.breakEven(S, s, 'n'), beOn = E.breakEven(S, s, 'n', false);
     const w = E.roiSummary(E.roiProject(S, s, 'w'));
     $('#arc-roi-kpi').innerHTML = [
-      ['arc-hero', 'Year-1 ROI · normal', roiTxt(t.roi), `${usd(t.net)} net on ${usd(t.cost)} spent<br>Year 2 at the month-12 run rate: ${roiTxt(t.runRateRoi)}`],
+      ['arc-hero', 'Productivity-value ROI · year 1', roiTxt(t.roi), `estimated value, not cash savings<br>${usd(t.net)} net on ${usd(t.cost)} spent<br>Year 2 at the month-12 run rate: ${roiTxt(t.runRateRoi)}`],
       ['', 'Payback', pbTxt(t.payback), 'when cumulative value first covers cumulative cost, implementation included'],
       ['', 'Break-even adoption', pct(be), `share of employees who must be active all year to cover year-1 cost<br>${pct(beOn)} once implementation is paid off`],
-      ['', 'Hours saved · 12 months', num(t.hours), `${usd(t.value)} of value at ${S.roi.real}% realisation`],
+      ['', 'Hours saved · 12 months', num(t.hours), `capacity released; worth an estimated ${usd(t.value)} at ${S.roi.real}% realisation`],
     ].map(([c, l, b, sm]) => `<div class="arc-kpi ${c}"><span>${l}</span><b${b.startsWith('−') ? ' class="arc-neg"' : ''}>${b}</b><small>${sm}</small></div>`).join('');
     const target = Math.min(100, Math.max(S.roi.act0, S.roi.act1)) / 100;
     $('#arc-roi-note').textContent = (be == null
       ? `With these inputs ${s.name} doesn't pay back in year 1 even if every employee uses it.`
       : `${s.name} breaks even in year 1 if ${pct(be)} of employees use it, against a target of ${pct(target)}${be <= target ? '' : ', so year 1 does not pay back at the target'}.`) +
-      ` AI run cost is ${Math.round((t.run / Math.max(1, t.cost)) * 100)}% of year-1 cost. If the run bill hits its worst-case ceiling, year-1 ROI is ${roiTxt(w.roi)}.`;
+      ` AI run cost is ${Math.round((t.run / Math.max(1, t.cost)) * 100)}% of year-1 cost. If the run bill hits its worst-case ceiling, year-1 productivity-value ROI is ${roiTxt(w.roi)}. Value is an estimate of time freed up; it becomes cash savings only if spending changes.`;
     const bars = [['Value created', t.value, 'var(--arc-c)'], ['Implementation', t.impl, 'var(--muted)'], ['Operations', t.ops, 'var(--muted)'], ['AI run cost', t.run, 'var(--arc-n)']];
     const bm = Math.max(1, ...bars.map(b => b[1]));
     $('#arc-roi-bars').innerHTML = '<p class="arc-sub" style="margin:14px 0 2px">12 months, normal scenario</p>' + bars.map(([l, v, c]) => `<div class="arc-bar" style="--c:${c}"><span>${l}</span><i style="width:${((v / bm) * 100).toFixed(1)}%"></i><b>${kfmt(v)}</b></div>`).join('');
 
-    $('#arc-roi-cmp').innerHTML = `<thead><tr><th>Setup</th><th>AI run cost, normal</th><th>Total cost, normal</th>${E.SCENARIOS.map(x => `<th>ROI · ${x.name}</th>`).join('')}<th>Payback</th><th>Break-even adoption</th></tr></thead><tbody>` +
+    $('#arc-roi-cmp').innerHTML = `<thead><tr><th>Setup</th><th>AI run cost, normal</th><th>Total cost, normal</th>${E.SCENARIOS.map(x => `<th>Productivity-value ROI · ${x.name}</th>`).join('')}<th>Payback</th><th>Break-even adoption</th></tr></thead><tbody>` +
       S.setups.map(su => {
         const o = {}; E.SCENARIOS.forEach(({ key }) => (o[key] = E.roiSummary(E.roiProject(S, su, key))));
         return `<tr><td><b>${esc(su.name)}</b></td><td class="arc-num">${usd(o.n.run)}</td><td class="arc-num">${usd(o.n.cost)}</td>${E.SCENARIOS.map(({ key }) => `<td class="arc-num${o[key].roi < 0 ? ' arc-neg' : ''}">${key === 'n' ? '<b>' + roiTxt(o[key].roi) + '</b>' : roiTxt(o[key].roi)}</td>`).join('')}<td class="arc-num">${pbTxt(o.n.payback)}</td><td class="arc-num">${pct(E.breakEven(S, su, 'n'))}</td></tr>`;
