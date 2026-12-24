@@ -24,7 +24,12 @@ I wanted something I could reuse. It should compare an API with self-hosting on 
 
 ## My role
 
-Author of the [PRD](docs/PRD.md) and builder of the prototype: the cost model, the scenario design, the business case, the calculator and its tests.
+| | |
+|---|---|
+| **My contribution** | I chose the problem and set the scope: any model or hosting choice side by side, a 12-month view, a worst case where every user hits the cap, and ROI stated as productivity value, not cash savings. |
+| **Development** | AI-assisted, under my direction. |
+| **AI in the product** | **None.** It estimates what AI costs using formulas, and never calls a model. |
+| **Evidence and docs** | [PRD](docs/PRD.md) · [worked example and sensitivity check](#evidence-and-results), on made-up prices · 21 tests. Not checked against a real bill yet. |
 
 ## Product decisions
 
